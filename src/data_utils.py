@@ -36,5 +36,5 @@ def download_dataset(record_id="7384288"):
                 if path.stat().st_size != file["size"]:
                     raise RuntimeError(f"BEEP BOOP THE FILE DIDNT DOWNLOAD COMPLETELY OH GOD NO WHATS HAPPENING NOOOOOOOOOO {path.name}")
 
-        print("BEEP BOOP DOWNLOAD WAS SUCCESSFUL {len(files)} FILES")
+        print(f"BEEP BOOP DOWNLOAD WAS SUCCESSFUL {len(files)} FILES")
         yield data_dir
