@@ -1,1 +1,6 @@
 requests
+numpy
+Pillow
+torch
+optuna>=4,<6
+SQLAlchemy>=1.4.2,<3
