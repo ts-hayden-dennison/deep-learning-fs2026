@@ -1,0 +1,17 @@
+{
+  "study_name": "terrain-cnn",
+  "study_dir": "/home/lachmadh/projects/deep-learning-fs2026/src/dietrich/runs/server-optuna",
+  "trial": 14,
+  "params": {
+    "width": 32,
+    "batch_size": 8,
+    "learning_rate": 0.00017373694983101483,
+    "weight_decay": 2.2578790291189608e-06
+  },
+  "validation_loss": 0.6499531639412319,
+  "epoch": 30,
+  "checkpoint_sha256": "db450b893bc4f740b2688254f5d6d71455822199797d5835b289765ef28e4903",
+  "manifest_sha256": "23efa28d23d9a9186e393da06c78ae0e2a78965af25a3af37558802bb31990c9",
+  "objective": "minimize validation weighted cross entropy",
+  "test_evaluated": false
+}

@@ -23,7 +23,7 @@ def download_dataset(record_id="7384288"):
 
             for file in files:
                 path = data_dir / Path(file["key"]).name
-                print(f"BEEP BOOP I AM DOWNLOADING DO NOT FEAR {path.name}")
+                print(f"BEEP BOOP DO NOT FEAR I AM DOWNLOADING {path.name}")
 
                 with session.get(
                     file["links"]["self"], stream=True, timeout=120
