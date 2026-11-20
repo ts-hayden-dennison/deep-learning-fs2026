@@ -49,4 +49,6 @@ This saves the terrain labels, a colored map, and an overlay. Choose an empty ou
 
 Run the tests with `python -m unittest src.dietrich.test_pipeline src.dietrich.test_tuning -v`.
 
+If preparation reports that hashlib has no file_digest, check `python --version` and `python -c "import sys; print(sys.executable)"` inside tmux. That session may be using a different Python environment. The checksum code reads files in chunks and works without file_digest. After copying the updated code to the server, rerun preparation with --download; an existing data.zip is checked and reused.
+
 These are terrain predictions. Applying the model to Mars still needs compatible imagery and independent validation. Terrestrial colonization rates cannot be assigned to Mars from these outputs.

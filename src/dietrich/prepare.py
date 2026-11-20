@@ -1,7 +1,6 @@
 """Download the published archive, verify its checksum, and audit its labels."""
 
 import argparse
-import hashlib
 import json
 import zipfile
 from pathlib import Path
@@ -9,6 +8,7 @@ from pathlib import Path
 import requests
 
 from .data import CLASSES, build_manifest
+from .checksums import file_checksum
 
 HERE = Path(__file__).resolve().parent
 
@@ -35,8 +35,7 @@ def download(destination: Path) -> Path:
             if partial.stat().st_size != file["size"]:
                 raise ValueError("Incomplete download; rerun to retry")
             partial.replace(path)
-        with path.open("rb") as stream:
-            checksum = hashlib.file_digest(stream, algorithm).hexdigest()
+        checksum = file_checksum(path, algorithm)
         if path.stat().st_size != file["size"] or checksum != expected:
             raise ValueError(f"Archive checksum/size mismatch: {path}")
         metadata = {"record": "https://zenodo.org/records/7384288", "title": record["metadata"]["title"],

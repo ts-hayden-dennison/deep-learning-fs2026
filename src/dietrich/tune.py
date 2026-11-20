@@ -14,6 +14,7 @@ from optuna.trial import TrialState
 from sqlalchemy.pool import NullPool
 
 from .data import load_manifest
+from .checksums import file_checksum
 from .train import HERE, nonnegative_float, positive, save_json, train
 
 SEARCH_VERSION = 1
@@ -22,7 +23,7 @@ SEARCH_VERSION = 1
 def study_contract(args):
     return {"search_version": SEARCH_VERSION,
             "implementation_sha256": {name: hashlib.sha256((HERE / name).read_bytes()).hexdigest()
-                                      for name in ("model.py", "data.py", "train.py", "tune.py")},
+                                      for name in ("model.py", "data.py", "train.py", "tune.py", "checksums.py")},
             "manifest_sha256": hashlib.sha256(args.manifest.read_bytes()).hexdigest(),
             "data_root": str(args.data_root.resolve()),
             "objective": "minimum validation weighted cross entropy over epochs",
@@ -54,8 +55,7 @@ def export_best(study, study_dir: Path, export_dir: Path):
             raise ValueError("Export directory belongs to another study; choose a different --export-dir")
     elif any((export_dir / filename).exists() for filename in filenames):
         raise ValueError("Export directory contains an existing model without selection metadata; choose another --export-dir")
-    with (source / "best.pt").open("rb") as stream:
-        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    checksum = file_checksum(source / "best.pt")
     selection = {**owner, "trial": winner.number, "params": winner.params,
                  "validation_loss": winner.value, "epoch": winner.user_attrs["best_epoch"],
                  "checkpoint_sha256": checksum, "manifest_sha256": config["manifest_sha256"],
