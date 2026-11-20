@@ -38,10 +38,6 @@ def score(value):
     return value
 
 
-def suffix(limited):
-    return " (limited-batch check)" if limited else ""
-
-
 def save_figure(fig, output, name):
     paths = []
     for extension in ("png", "svg"):
@@ -58,7 +54,6 @@ def plot_history(history, output):
     epochs = [entry["epoch"] for entry in history]
     if any(not isinstance(epoch, int) or epoch < 1 for epoch in epochs) or epochs != sorted(set(epochs)):
         raise ValueError("History epochs must be positive and strictly increasing")
-    limited = any(entry[split].get("limited", False) for entry in history for split in ("train", "val"))
     paths = []
     for metric, title, ylabel in (("loss", "Training and validation loss", "Weighted cross entropy"),
                                   ("mean_iou", "Training and validation mean IoU", "Mean intersection over union"),
@@ -75,7 +70,7 @@ def plot_history(history, output):
                            label=f"Lowest validation loss: epoch {epochs[best]}")
         else:
             ax.set_ylim(0, 1)
-        ax.set(title=title + suffix(limited), xlabel="Epoch", ylabel=ylabel)
+        ax.set(title=title, xlabel="Epoch", ylabel=ylabel)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.grid(alpha=.2)
         ax.legend(frameon=False)
@@ -99,7 +94,6 @@ def confusion_data(metrics, normalized=False):
 
 def plot_metrics(metrics, output):
     tag = str(metrics.get("split", "evaluation")).capitalize()
-    limited = metrics.get("limited", False) or metrics.get("smoke_checkpoint", False)
     paths = []
     for normalized in (False, True):
         values, predicted_classes = confusion_data(metrics, normalized)
@@ -116,7 +110,7 @@ def plot_metrics(metrics, output):
         ax.set_xticks(range(len(predicted_classes)), [label(name) for name in predicted_classes], rotation=45, ha="right", fontsize=8)
         ax.set_yticks(range(11), [label(name) for name in CLASSES[1:]], fontsize=9)
         title = "Confusion matrix: row-normalized" if normalized else "Confusion matrix: pixel counts"
-        ax.set(title=f"{tag} {title}" + suffix(limited), xlabel="Predicted class", ylabel="Ground-truth class")
+        ax.set(title=f"{tag} {title}", xlabel="Predicted class", ylabel="Ground-truth class")
         fig.colorbar(image, ax=ax, label="Fraction of ground-truth class" if normalized else "Pixels", shrink=.8)
         paths += save_figure(fig, output, "confusion_normalized" if normalized else "confusion_counts")
     per_class = metrics["per_class"]
@@ -139,7 +133,7 @@ def plot_metrics(metrics, output):
     ax.set_yticks(y, [label(name) for name in names])
     # NaN bars do not contribute to autoscaling; retain rows containing only N/A.
     ax.set_ylim(len(names) - .5, -.5)
-    ax.set(xlim=(0, 1), xlabel="Score", title=f"{tag} metrics by terrain class" + suffix(limited))
+    ax.set(xlim=(0, 1), xlabel="Score", title=f"{tag} metrics by terrain class")
     ax.grid(axis="x", alpha=.2)
     ax.legend(loc="lower right", frameon=False)
     paths += save_figure(fig, output, "per_class_metrics")
@@ -151,7 +145,7 @@ def plot_metrics(metrics, output):
     ax.set_yticks(y, [label(name) for name in names])
     ax.invert_yaxis()
     ax.ticklabel_format(axis="x", style="sci", scilimits=(0, 4))
-    ax.set(xlabel="Ground-truth pixels", title=f"{tag} class support" + suffix(limited))
+    ax.set(xlabel="Ground-truth pixels", title=f"{tag} class support")
     ax.grid(axis="x", alpha=.2)
     paths += save_figure(fig, output, "class_support")
     return paths
@@ -166,7 +160,6 @@ def trial_data(summary):
 
 def plot_study(summary, output):
     trials = trial_data(summary)
-    limited = summary.get("contract", {}).get("max_batches") is not None
     fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
     for state, color, marker in (("COMPLETE", BLUE, "o"), ("PRUNED", "#999999", "x")):
         subset = [trial for trial in trials if trial["state"] == state and trial.get("value") is not None]
@@ -182,7 +175,7 @@ def plot_study(summary, output):
         values.append(best if np.isfinite(best) else np.nan)
     ax.step(numbers, values, where="post", color=ORANGE, label="Best completed trial so far")
     failures = sum(trial["state"] == "FAIL" for trial in trials)
-    ax.set(title="Optuna validation-loss progress" + suffix(limited), xlabel="Trial number", ylabel="Validation weighted cross entropy")
+    ax.set(title="Optuna validation-loss progress", xlabel="Trial number", ylabel="Validation weighted cross entropy")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     if failures:
         ax.text(.98, .98, f"Failed trials without scores: {failures}", transform=ax.transAxes, ha="right", va="top")
@@ -206,7 +199,7 @@ def plot_study(summary, output):
             ax.grid(alpha=.2)
         for ax in list(axes.flat)[len(parameters):]:
             ax.set_visible(False)
-        fig.suptitle("Optuna parameters and trial loss (associations only)" + suffix(limited))
+        fig.suptitle("Optuna parameters and trial loss (associations only)")
         paths += save_figure(fig, output, "optuna_parameters")
     return paths
 
@@ -253,7 +246,7 @@ def plot_examples(args):
             axes[row, column].axis("off")
         samples.append(dataset.records[row]["image"])
     title = f"{args.split.capitalize()} examples: fixed random sample, seed {args.seed}; evaluation resize {config['image_size']} x {config['image_size']}"
-    fig.suptitle(title + suffix(config.get("smoke_test", False)))
+    fig.suptitle(title)
     handles = [Patch(facecolor=COLORS[i] / 255, label=label(name).replace("\n", " ")) for i, name in enumerate(CLASSES)]
     fig.legend(handles=handles, loc="outside lower center", ncol=4, fontsize=8, frameon=False)
     return save_figure(fig, args.output_dir, "prediction_examples"), samples

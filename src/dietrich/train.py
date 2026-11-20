@@ -46,15 +46,13 @@ def summarize(confusion: torch.Tensor) -> dict:
             "per_class": per_class, "confusion_matrix": confusion.tolist()}
 
 
-def run_epoch(model, loader, device, weights, active_classes, optimizer=None, max_batches=None):
+def run_epoch(model, loader, device, weights, active_classes, optimizer=None):
     training = optimizer is not None
     model.train(training)
     confusion = torch.zeros((12, 12), dtype=torch.int64)
     total_loss, total_mass, batches = 0.0, 0.0, 0
     with torch.set_grad_enabled(training):
         for images, masks in loader:
-            if max_batches is not None and batches >= max_batches:
-                break
             images, masks = images.to(device), masks.to(device)
             if training:
                 optimizer.zero_grad(set_to_none=True)
@@ -77,8 +75,7 @@ def run_epoch(model, loader, device, weights, active_classes, optimizer=None, ma
             confusion += torch.bincount(encoded, minlength=144).reshape(12, 12).cpu()
             batches += 1
     result = summarize(confusion)
-    result.update(loss=total_loss / total_mass if total_mass else None, batches=batches,
-                  limited=max_batches is not None)
+    result.update(loss=total_loss / total_mass if total_mass else None, batches=batches)
     return result
 
 
@@ -143,15 +140,15 @@ def train(args, epoch_callback=None):
                   device_used=str(device), torch_version=str(torch.__version__),
                   parameters=sum(p.numel() for p in model.parameters()),
                   loss="inverse-square-root training frequency weighted cross entropy; border ID 0 ignored",
-                  grouping=manifest["grouping"], smoke_test=args.max_batches is not None)
+                  grouping=manifest["grouping"])
     save_json(args.run_dir / "config.json", config)
     (args.run_dir / "manifest.json").write_bytes(manifest_bytes)
     print(f"Training on {device}; {config['parameters']:,} parameters; classes: {[CLASSES[i] for i in active]}", flush=True)
     best, best_epoch, stale, history = float("inf"), 0, 0, []
     stopping_reference = float("inf")
     for epoch in range(1, args.epochs + 1):
-        train_result = run_epoch(model, loaders["train"], device, weights, active, optimizer, args.max_batches)
-        val_result = run_epoch(model, loaders["val"], device, weights, active, max_batches=args.max_batches)
+        train_result = run_epoch(model, loaders["train"], device, weights, active, optimizer)
+        val_result = run_epoch(model, loaders["val"], device, weights, active)
         if train_result["loss"] is None or val_result["loss"] is None:
             raise ValueError("A partition has no supervised pixels; inspect manifest and image size")
         entry = {"epoch": epoch, "train": train_result, "val": val_result}
@@ -200,9 +197,9 @@ def evaluate(args):
     manifest = load_manifest(args.manifest)
     loader = make_loader(args.data_root, manifest, args.split, config["image_size"], args.batch_size)
     metrics = run_epoch(model, loader, device, checkpoint["class_weights"].to(device),
-                        config["active_classes"], max_batches=args.max_batches)
+                        config["active_classes"])
     metrics.update(split=args.split, checkpoint_epoch=checkpoint["epoch"],
-                   smoke_checkpoint=config["smoke_test"], active_classes=config["active_classes"],
+                   active_classes=config["active_classes"],
                    loss_scope="training-supported classes; metrics include all non-border ground truth",
                    grouping=manifest["grouping"])
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -220,7 +217,6 @@ def parse_args(argv=None):
         sub.add_argument("--batch-size", type=positive, default=8)
         sub.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
         sub.add_argument("--threads", type=positive, default=4)
-        sub.add_argument("--max-batches", type=positive, help="Smoke test only; truncates each split")
         if command == "train":
             sub.add_argument("--run-dir", type=Path, default=HERE / "runs/baseline")
             sub.add_argument("--epochs", type=positive, default=50)

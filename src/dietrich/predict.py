@@ -63,7 +63,7 @@ def main():
     np.save(args.output_dir / "max_softmax.npy", confidence)
     metadata = {"image": str(args.image.resolve()), "checkpoint": str(args.checkpoint.resolve()),
                 "classes": list(CLASSES), "active_classes": config["active_classes"],
-                "smoke_checkpoint": config["smoke_test"], "height": mask.shape[0], "width": mask.shape[1],
+                "height": mask.shape[0], "width": mask.shape[1],
                 "interpretation": "Terrain predictions. Maximum softmax is uncalibrated and does not establish reliability under domain shift. No Mars validation has been performed."}
     (args.output_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     print(f"Saved terrain mask, overlay, and uncalibrated scores to {args.output_dir}")

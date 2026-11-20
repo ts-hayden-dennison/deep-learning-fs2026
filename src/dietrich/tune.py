@@ -30,7 +30,7 @@ def study_contract(args):
             "direction": "minimize", "epochs": args.epochs, "patience": args.patience,
             "min_delta": args.min_delta,
             "image_size": args.image_size, "seed": args.seed, "device": args.device,
-            "threads": args.threads, "max_batches": args.max_batches,
+            "threads": args.threads,
             "widths": args.widths, "batch_sizes": args.batch_sizes,
             "learning_rate": [args.lr_min, args.lr_max],
             "weight_decay": [args.decay_min, args.decay_max],
@@ -42,9 +42,6 @@ def export_best(study, study_dir: Path, export_dir: Path):
     winner = study.best_trial
     source = study_dir / "trials" / f"trial_{winner.number:05d}"
     config = json.loads((source / "config.json").read_text(encoding="utf-8"))
-    if config["smoke_test"]:
-        print("Limited-batch study: best model export skipped.", flush=True)
-        return
     export_dir.mkdir(parents=True, exist_ok=True)
     provenance_path = export_dir / "selection.json"
     owner = {"study_name": study.study_name, "study_dir": str(study_dir.resolve())}
@@ -104,7 +101,7 @@ def run_study(args):
             batch_size=trial.suggest_categorical("batch_size", args.batch_sizes),
             learning_rate=trial.suggest_float("learning_rate", args.lr_min, args.lr_max, log=True),
             weight_decay=trial.suggest_float("weight_decay", args.decay_min, args.decay_max, log=True),
-            seed=args.seed, device=args.device, threads=args.threads, max_batches=args.max_batches,
+            seed=args.seed, device=args.device, threads=args.threads,
         )
 
         def report(epoch, validation):
@@ -160,7 +157,6 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--threads", type=positive, default=4)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--max-batches", type=positive, help="Execution check only; disables model export")
     args = parser.parse_args(argv)
     if args.image_size < 8 or any(width < 4 or width % 4 for width in args.widths):
         parser.error("image size must be at least 8; widths must be positive multiples of 4")
