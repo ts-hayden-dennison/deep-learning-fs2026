@@ -141,7 +141,7 @@ def parse_args(argv=None):
     parser.add_argument("--data-root", type=Path, default=HERE / "data/data")
     parser.add_argument("--manifest", type=Path, default=HERE / "data/manifest.json")
     parser.add_argument("--study-dir", type=Path, default=HERE / "runs/optuna")
-    parser.add_argument("--export-dir", type=Path, default=HERE.parent / "best_model")
+    parser.add_argument("--export-dir", type=Path, default=HERE.parent / "dietrich_best_model")
     parser.add_argument("--n-trials", type=positive, default=20, help="Additional trials on each invocation")
     parser.add_argument("--epochs", type=positive, default=50)
     parser.add_argument("--patience", type=positive, default=5)
