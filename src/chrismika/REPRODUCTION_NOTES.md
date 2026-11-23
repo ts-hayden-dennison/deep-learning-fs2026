@@ -67,4 +67,46 @@ PyTorch 2.11.0+cu128, segmentation-models-pytorch.
     python deep-learning-fs2026\src\chrismika\evaluate.py --run-name baseline_seed0
 
 ## Results
-(to be filled in after evaluation)
+## Results (baseline_seed0, test split, 1,062 images)
+## Results
+
+### Run 1: faithful reproduction, original protocol (random split `split_seed42.csv`)
+Best epoch 22 of 25 (val loss 0.1825). Test (1,062 images):
+GlobalAccuracy 0.919 | MeanAccuracy 0.961 | MeanIoU 0.747 | WeightedIoU 0.854 | mIoU excl. BorderPixels 0.802.
+Rare classes over-predicted (high recall, low precision): BorderPixels 100% / 14%, Objects 98.8% / 42%.
+Comparison with paper (Extended Data Table 4, 6.9 cm, precision / recall):
+PolygonRidge paper 92.3% / 88.8% vs ours 86.9% / 93.9%; PatternedGround paper 54.6% / 56.7% vs ours 77.1% / 95.4%.
+(The paper reports BF-score, precision, recall and confidence for 3 classes only; no mIoU.)
+
+## Data leakage in the original protocol (key finding)
+- Images with identical per-class pixel counts form groups of exactly 18 (IDs i, i+64, i+128, ...):
+  the public dataset is 472 unique tiles x 18 augmented copies (rotation/reflection/illumination),
+  consistent with the paper's "18-fold" augmentation applied BEFORE splitting.
+- With a random image-level split, 1,062 / 1,062 test images have a copy of the same tile in training.
+  Test scores under the original protocol therefore partly measure memorization.
+- Fix: `split_grouped.csv`, a group-level 75 / 12.5 / 12.5 split (all copies of a tile in one split;
+  3 multi-tile groups with identical counts kept together). Split seed 123 chosen from 1,000 seeds by a
+  label-only rule decided before training: every class present in every split, and minimum deviation of
+  each split's class mix from the overall mix. 0 groups shared between splits.
+- Limitation: test = ~59 unique tiles; BorderPixels 1 tile per split, Objects 2 test tiles -> noisy IoUs.
+
+### Run 2: original settings, leakage-free split (`baseline_grouped_seed0`)
+Stopped on val loss (patience 3): best epoch 1 of 4. Test: GlobalAccuracy 0.684 | MeanIoU 0.427 |
+WeightedIoU 0.535. Real overfitting visible (train loss 0.93 -> 0.39, val loss 0.97 -> 1.10), previously
+hidden by leakage. Val loss was dominated by a few heavily weighted rare-class pixels.
+
+### Run 3: model selection on val mIoU, patience 10 (`grouped_miou_p10_seed0`)
+Best epoch 11 of 21 (after LR drop at epoch 10). Test: GlobalAccuracy 0.766 | MeanIoU 0.540 |
+WeightedIoU 0.631 | mIoU excl. BorderPixels 0.590. +0.11 mIoU over Run 2 (single seed).
+Still overfits (train loss 0.14, val loss 1.6). BorderPixels never predicted (1 training tile).
+
+| Run | Split | Selection | Best epoch | Test mIoU | Test pixel acc. |
+|---|---|---|---|---|---|
+| 1 | random (leaky) | val loss, p3 | 22 | 0.747 (inflated) | 0.919 |
+| 2 | grouped | val loss, p3 | 1 | 0.427 | 0.684 |
+| 3 | grouped | val mIoU, p10 | 11 | 0.540 | 0.766 |
+
+### Planned / running experiments (all vs Run 3, grouped split)
+- A: `--augment` (random zoom-crop 60-100%, flip/rot90, brightness/contrast +-20%) -> targets overfitting
+- B: `--class-weights sqrt` -> targets rare-class over-prediction
+- Later: full-resolution crops; U-Net / attention decoder; 3 training seeds for the final comparison

@@ -1,13 +1,17 @@
-"""Train the DeepLabV3+/ResNet-50 baseline with the original MATLAB settings.
+"""Train DeepLabV3+/ResNet-50 on the Salar de Pajonales data.
 
-Run from the Mars_rover folder, e.g.:
-  Smoke test: python deep-learning-fs2026\\src\\chrismika\\train_baseline.py --run-name smoke --epochs 2 --max-batches 20
-  Full run:   python deep-learning-fs2026\\src\\chrismika\\train_baseline.py --run-name baseline_seed0
+Run from the Mars_rover folder. Defaults reproduce the original MATLAB settings:
+  python deep-learning-fs2026\\src\\chrismika\\train_baseline.py --run-name baseline_seed0
 
-Matches NNtrainingScripts.m: Adam, lr 1e-4 (final layer x100), piecewise LR (x0.1 every 10 epochs),
+Original (NNtrainingScripts.m): Adam, lr 1e-4 (final layer x100), piecewise LR (x0.1 every 10 epochs),
 50 epochs, batch 16, shuffle every epoch, median-frequency class weights, validation patience 3,
-keep the best-validation-loss network.
+keep the best-validation-loss network, no augmentation.
 Differences: class weights from the TRAIN split (original: test); validation once per epoch.
+
+Experiment switches (off by default):
+  --monitor val_miou        select/stop on validation mIoU instead of validation loss
+  --augment                 random zoom-crop, flip/rot90, brightness/contrast jitter (train only)
+  --class-weights sqrt|none soften or remove the median-frequency class weights
 """
 import argparse
 import json
@@ -41,6 +45,8 @@ def parse_args():
     p.add_argument("--lr-drop-factor", type=float, default=0.1)
     p.add_argument("--patience", type=int, default=3)
     p.add_argument("--monitor", choices=["val_loss", "val_miou"], default="val_loss")
+    p.add_argument("--augment", action="store_true")
+    p.add_argument("--class-weights", choices=["median", "sqrt", "none"], default="median")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--max-batches", type=int, default=0, help="batches per epoch for smoke tests; 0 = all")
@@ -99,7 +105,7 @@ def main():
     run_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-    train_ds = PajonalesDataset(a.data_root, a.split_csv, "train")
+    train_ds = PajonalesDataset(a.data_root, a.split_csv, "train", augment=a.augment)
     val_ds = PajonalesDataset(a.data_root, a.split_csv, "val")
     g = torch.Generator()
     g.manual_seed(a.seed)
@@ -107,10 +113,15 @@ def main():
                           num_workers=a.num_workers, pin_memory=True)
     val_dl = DataLoader(val_ds, batch_size=a.batch_size, shuffle=False,
                         num_workers=a.num_workers, pin_memory=True)
-    print(f"Train {len(train_ds)} | Val {len(val_ds)} images")
+    print(f"Train {len(train_ds)} | Val {len(val_ds)} images | augment={a.augment} | "
+          f"class_weights={a.class_weights} | monitor={a.monitor} | patience={a.patience}")
 
-    print("Class weights (median frequency, training split):")
     w = median_freq_weights(train_ds)
+    if a.class_weights == "sqrt":
+        w = np.sqrt(w)
+    elif a.class_weights == "none":
+        w = np.ones(NUM_CLASSES)
+    print(f"Class weights ({a.class_weights}, training split):")
     for name, wi in zip(CLASSES, w):
         print(f"  {name:<22} {wi:9.4f}")
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(w, dtype=torch.float32, device=device))
@@ -119,7 +130,7 @@ def main():
     opt = torch.optim.Adam(param_groups(net, a.lr, a.head_lr_factor))
     sched = torch.optim.lr_scheduler.StepLR(opt, step_size=a.lr_drop_period, gamma=a.lr_drop_factor)
 
-    config = vars(a) | {"class_weights": w.tolist(), "torch": torch.__version__,
+    config = vars(a) | {"class_weight_values": w.tolist(), "torch": torch.__version__,
                         "gpu": torch.cuda.get_device_name(0)}
     (run_dir / "config.json").write_text(json.dumps(config, indent=2))
     log = run_dir / "history.csv"
@@ -160,9 +171,9 @@ def main():
         else:
             bad += 1
             if bad >= a.patience:
-                print(f"Early stopping: val loss did not improve for {a.patience} epochs.")
+                print(f"Early stopping: {a.monitor} did not improve for {a.patience} epochs.")
                 break
-        print(f"Done. Best {a.monitor} {abs(best):.4f}. Log: {log}")
+    print(f"Done. Best {a.monitor} {abs(best):.4f}. Log: {log}")
 
 
 if __name__ == "__main__":
