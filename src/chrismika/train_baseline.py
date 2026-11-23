@@ -1,17 +1,21 @@
-"""Train DeepLabV3+/ResNet-50 on the Salar de Pajonales data.
+"""Train segmentation models on the Salar de Pajonales data.
 
 Run from the Mars_rover folder. Defaults reproduce the original MATLAB settings:
   python deep-learning-fs2026\\src\\chrismika\\train_baseline.py --run-name baseline_seed0
 
-Original (NNtrainingScripts.m): Adam, lr 1e-4 (final layer x100), piecewise LR (x0.1 every 10 epochs),
-50 epochs, batch 16, shuffle every epoch, median-frequency class weights, validation patience 3,
-keep the best-validation-loss network, no augmentation.
+Original (NNtrainingScripts.m): DeepLabV3+/ResNet-50, Adam, lr 1e-4 (final layer x100),
+piecewise LR (x0.1 every 10 epochs), 50 epochs, batch 16, shuffle every epoch, median-frequency
+class weights, validation patience 3, keep the best-validation-loss network, no augmentation.
 Differences: class weights from the TRAIN split (original: test); validation once per epoch.
 
-Experiment switches (off by default):
-  --monitor val_miou        select/stop on validation mIoU instead of validation loss
-  --augment                 random zoom-crop, flip/rot90, brightness/contrast jitter (train only)
-  --class-weights sqrt|none soften or remove the median-frequency class weights
+Experiment switches (defaults = original):
+  --monitor val_miou          select/stop on validation mIoU instead of validation loss
+  --augment                   random zoom-crop, flip/rot90, brightness/contrast jitter (train only)
+  --class-weights sqrt|none   soften or remove the median-frequency class weights
+  --loss ce_dice              weighted cross-entropy + Dice loss
+  --arch unet --attention scse   U-Net decoder with scSE attention
+  --head-lr-factor 10         final-layer LR multiplier (original 100)
+  --weight-decay 1e-4         AdamW with weight decay (0 = Adam, original)
 """
 import argparse
 import json
@@ -20,6 +24,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import segmentation_models_pytorch as smp
 import torch
 import torch.nn as nn
 from PIL import Image
@@ -43,10 +48,14 @@ def parse_args():
     p.add_argument("--head-lr-factor", type=float, default=100)
     p.add_argument("--lr-drop-period", type=int, default=10)
     p.add_argument("--lr-drop-factor", type=float, default=0.1)
+    p.add_argument("--weight-decay", type=float, default=0.0)
     p.add_argument("--patience", type=int, default=3)
     p.add_argument("--monitor", choices=["val_loss", "val_miou"], default="val_loss")
     p.add_argument("--augment", action="store_true")
     p.add_argument("--class-weights", choices=["median", "sqrt", "none"], default="median")
+    p.add_argument("--loss", choices=["ce", "ce_dice"], default="ce")
+    p.add_argument("--arch", choices=["deeplabv3plus", "unet"], default="deeplabv3plus")
+    p.add_argument("--attention", choices=["none", "scse"], default="none")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--max-batches", type=int, default=0, help="batches per epoch for smoke tests; 0 = all")
@@ -113,8 +122,9 @@ def main():
                           num_workers=a.num_workers, pin_memory=True)
     val_dl = DataLoader(val_ds, batch_size=a.batch_size, shuffle=False,
                         num_workers=a.num_workers, pin_memory=True)
-    print(f"Train {len(train_ds)} | Val {len(val_ds)} images | augment={a.augment} | "
-          f"class_weights={a.class_weights} | monitor={a.monitor} | patience={a.patience}")
+    print(f"Train {len(train_ds)} | Val {len(val_ds)} | arch={a.arch} attention={a.attention} | "
+          f"loss={a.loss} | class_weights={a.class_weights} | augment={a.augment} | "
+          f"head_lr_x{a.head_lr_factor:g} | wd={a.weight_decay:g} | monitor={a.monitor} p{a.patience} | seed={a.seed}")
 
     w = median_freq_weights(train_ds)
     if a.class_weights == "sqrt":
@@ -124,10 +134,19 @@ def main():
     print(f"Class weights ({a.class_weights}, training split):")
     for name, wi in zip(CLASSES, w):
         print(f"  {name:<22} {wi:9.4f}")
-    criterion = nn.CrossEntropyLoss(weight=torch.tensor(w, dtype=torch.float32, device=device))
+    ce = nn.CrossEntropyLoss(weight=torch.tensor(w, dtype=torch.float32, device=device))
+    if a.loss == "ce_dice":
+        dice = smp.losses.DiceLoss(mode="multiclass", from_logits=True)
+        criterion = lambda out, y: ce(out, y) + dice(out, y)
+    else:
+        criterion = ce
 
-    net = build_model().to(device)
-    opt = torch.optim.Adam(param_groups(net, a.lr, a.head_lr_factor))
+    net = build_model(arch=a.arch, attention=None if a.attention == "none" else a.attention).to(device)
+    groups = param_groups(net, a.lr, a.head_lr_factor)
+    if a.weight_decay > 0:
+        opt = torch.optim.AdamW(groups, weight_decay=a.weight_decay)
+    else:
+        opt = torch.optim.Adam(groups)
     sched = torch.optim.lr_scheduler.StepLR(opt, step_size=a.lr_drop_period, gamma=a.lr_drop_factor)
 
     config = vars(a) | {"class_weight_values": w.tolist(), "torch": torch.__version__,
