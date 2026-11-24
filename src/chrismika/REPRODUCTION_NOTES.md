@@ -67,8 +67,10 @@ PyTorch 2.11.0+cu128, segmentation-models-pytorch.
     python deep-learning-fs2026\src\chrismika\evaluate.py --run-name baseline_seed0
 
 ## Results
-## Results (baseline_seed0, test split, 1,062 images)
-## Results
+
+All leakage-free results use `split_grouped.csv`. Decisions between experiments were made on
+VALIDATION mIoU; test results are reported only. Full numbers for every run (configs, histories,
+metrics, per-class results, confusion matrices) are in `final_results/` (`summary.csv` = one-table overview).
 
 ### Run 1: faithful reproduction, original protocol (random split `split_seed42.csv`)
 Best epoch 22 of 25 (val loss 0.1825). Test (1,062 images):
@@ -76,9 +78,10 @@ GlobalAccuracy 0.919 | MeanAccuracy 0.961 | MeanIoU 0.747 | WeightedIoU 0.854 | 
 Rare classes over-predicted (high recall, low precision): BorderPixels 100% / 14%, Objects 98.8% / 42%.
 Comparison with paper (Extended Data Table 4, 6.9 cm, precision / recall):
 PolygonRidge paper 92.3% / 88.8% vs ours 86.9% / 93.9%; PatternedGround paper 54.6% / 56.7% vs ours 77.1% / 95.4%.
-(The paper reports BF-score, precision, recall and confidence for 3 classes only; no mIoU.)
+(The paper reports BF-score, precision, recall and confidence for 3 classes only; no mIoU. The paper
+describes 7 classes incl. "Dome"; the public code/data use 12 classes without "Dome".)
 
-## Data leakage in the original protocol (key finding)
+### Data leakage in the original protocol (key finding)
 - Images with identical per-class pixel counts form groups of exactly 18 (IDs i, i+64, i+128, ...):
   the public dataset is 472 unique tiles x 18 augmented copies (rotation/reflection/illumination),
   consistent with the paper's "18-fold" augmentation applied BEFORE splitting.
@@ -95,18 +98,99 @@ Stopped on val loss (patience 3): best epoch 1 of 4. Test: GlobalAccuracy 0.684 
 WeightedIoU 0.535. Real overfitting visible (train loss 0.93 -> 0.39, val loss 0.97 -> 1.10), previously
 hidden by leakage. Val loss was dominated by a few heavily weighted rare-class pixels.
 
-### Run 3: model selection on val mIoU, patience 10 (`grouped_miou_p10_seed0`)
-Best epoch 11 of 21 (after LR drop at epoch 10). Test: GlobalAccuracy 0.766 | MeanIoU 0.540 |
-WeightedIoU 0.631 | mIoU excl. BorderPixels 0.590. +0.11 mIoU over Run 2 (single seed).
-Still overfits (train loss 0.14, val loss 1.6). BorderPixels never predicted (1 training tile).
+### Run 3: model selection on val mIoU, patience 10 (`grouped_miou_p10_seed0/1/2`), reference model
+Same model and settings as Run 2; only the stopping/selection rule changed. Repeated with 3 training seeds:
 
-| Run | Split | Selection | Best epoch | Test mIoU | Test pixel acc. |
-|---|---|---|---|---|---|
-| 1 | random (leaky) | val loss, p3 | 22 | 0.747 (inflated) | 0.919 |
-| 2 | grouped | val loss, p3 | 1 | 0.427 | 0.684 |
-| 3 | grouped | val mIoU, p10 | 11 | 0.540 | 0.766 |
+| Seed | Best epoch | Val mIoU | Test mIoU |
+|---|---|---|---|
+| 0 | 11 | 0.475 | 0.540 |
+| 1 | 10 | 0.457 | 0.536 |
+| 2 | 19 | 0.452 | 0.536 |
+| **Mean ± SD** | | **0.462 ± 0.012** | **0.537 ± 0.003** |
 
-### Planned / running experiments (all vs Run 3, grouped split)
-- A: `--augment` (random zoom-crop 60-100%, flip/rot90, brightness/contrast +-20%) -> targets overfitting
-- B: `--class-weights sqrt` -> targets rare-class over-prediction
-- Later: full-resolution crops; U-Net / attention decoder; 3 training seeds for the final comparison
+Run-to-run noise: val mIoU varies by ~0.01-0.02 between seeds. An experiment counts as an improvement
+only if its val mIoU is clearly outside the seed range (0.452-0.475).
+Still overfits (train loss ~0.14, val loss ~1.6). BorderPixels never predicted (1 training tile).
+Scoring at native 267x267 instead of 224x224 changes mIoU by < 0.001 (sanity check).
+
+### Test-time augmentation (TTA) and ensemble: the only clear improvements
+TTA = average predictions over 8 flips / 90-degree rotations (no retraining).
+
+| Model | Val mIoU | Test mIoU | Test mIoU excl. BorderPixels |
+|---|---|---|---|
+| Run 3, single model (3 seeds) | 0.462 ± 0.012 | 0.537 ± 0.003 | 0.586 |
+| + TTA (3 seeds) | 0.479 ± 0.019 | 0.557 ± 0.003 | 0.607 |
+| 3-seed ensemble | 0.473 | 0.556 | 0.607 |
+| **3-seed ensemble + TTA (final model)** | **0.480** | **0.565** | **0.616** |
+
+TTA improved every seed on both val and test (+0.020 test mIoU, ~6x the seed SD). The ensemble adds little
+beyond TTA on validation (0.480 vs 0.479) but removes dependence on a lucky seed.
+Final model per-class test IoU: SaltPan 0.81, MudCrack 0.78, PatternedGround 0.73, Road 0.72,
+AeolianCover 0.71, MottledGround 0.65, PolygonRidge 0.63, DrainageChannelRidge 0.54,
+ErodedRidgesAndTumuli 0.48, Objects 0.38, Tumulus 0.34, BorderPixels 0.00.
+
+### Controlled experiments (one change vs Run 3, seed 0, no TTA)
+
+| Exp | Change | Val mIoU | Test mIoU | Verdict |
+|---|---|---|---|---|
+| A | Zoom-crop augmentation (60-100%), flip/rot90, brightness/contrast | 0.449 | 0.505 | Worse (lowest test); smaller train-val gap but scale mismatch |
+| B | sqrt class weights | 0.455 | 0.546 | No significant change (rare-class precision rose) |
+| C | Cross-entropy + Dice loss | 0.473 | 0.537 | No significant change |
+| D | U-Net + scSE attention | 0.447 | 0.528 | No significant change |
+| E | Head LR x10 (instead of x100) | 0.459 | 0.542 | No significant change |
+| F | Weight decay 1e-4 (AdamW) | 0.458 | 0.528 | No significant change |
+| G | Input 288 px (scored at native 267) | 0.463 | 0.539 | No significant change |
+| H | ResNet-101 encoder | 0.460 | 0.538 | No significant change |
+| I | ResNeXt-50 encoder | 0.480 | 0.509 | Not an improvement: val just above seed range but lowest test -> likely chance (multiple comparisons) |
+
+### Learning curve (Run 3 settings, subsets of training TILES, seed 0)
+
+| Training tiles | Groups / images | Val mIoU | Test mIoU |
+|---|---|---|---|
+| 25% | 82 / 1,620 | 0.350 | 0.354 |
+| 50% | 163 / 3,384 | 0.425 | 0.525 |
+| 75% | 244 / 4,896 | 0.434 | 0.520 |
+| 100% | all / 6,372 | 0.462 ± 0.012 | 0.537 ± 0.003 |
+
+Performance rises with the number of unique training tiles, steeply up to 50% and more slowly after,
+still rising on validation at 100%. With 25% of tiles, Road was absent from training (IoU 0) and
+MudCrack collapsed on test: rare classes need enough distinct tiles. (One seed per fraction: read the trend.)
+
+### Summary
+
+| Stage | Test mIoU |
+|---|---|
+| Faithful reproduction, original (leaky) protocol | 0.747 (inflated by leakage) |
+| Same model, leakage-free split | 0.427 |
+| + model selection on val mIoU, patience 10 | 0.537 ± 0.003 (3 seeds) |
+| + test-time augmentation | 0.557 ± 0.003 (3 seeds) |
+| + 3-seed ensemble | 0.565 |
+| 9 training / architecture variants (A-I) | no significant gain |
+
+### Conclusions
+1. The public dataset contains 18 augmented copies of each of 472 tiles; the original random split leaks
+   copies of every test tile into training, so reported performance is overstated (0.747 -> 0.427 mIoU).
+2. Selecting the model on val mIoU instead of the heavily class-weighted val loss is essential on the
+   leakage-free split (0.427 -> 0.537, robust over 3 seeds).
+3. TTA (+0.020, consistent) and a 3-seed ensemble give the final model: 0.565 test mIoU.
+4. Loss, weighting, regularization, augmentation, decoder, resolution and encoder changes gave no gain
+   beyond seed noise. The learning curve indicates that the main limit is the amount of unique labeled
+   data (472 tiles), especially for rare classes, rather than the model.
+
+### Limitations
+- Test set = ~59 unique tiles; rare-class IoUs (BorderPixels, Objects) are very noisy.
+- Experiments A-I and the learning curve use one seed each (only Run 3 and TTA were repeated).
+- BorderPixels (54 images = 3 tiles) is likely a mosaic-edge artifact and is never predicted;
+  mIoU excluding it is reported alongside.
+- Possible residual spatial correlation between neighbouring tiles was not tested.
+
+### Trained weights
+Final model = checkpoints of `grouped_miou_p10_seed0`, `seed1`, `seed2` (~100 MB each), not stored in Git.
+Packaged as `chrismika_final_weights.zip`; shared location to be agreed with the team (GitHub Release or
+shared drive). Reproduce the final result with:
+`python S\ensemble_eval.py --runs grouped_miou_p10_seed0 grouped_miou_p10_seed1 grouped_miou_p10_seed2 --name ens3_p10 --split-csv S\split_grouped.csv --split test --tta`
+
+### Next steps
+- Repeat the most promising variants (C, E, G) with 3 seeds before any claim.
+- Group convention: all members use `split_grouped.csv` and report val mIoU over 3 seeds.
+- Optional: spatially blocked split to test residual neighbour correlation.
