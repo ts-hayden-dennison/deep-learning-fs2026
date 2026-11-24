@@ -1,0 +1,13 @@
+dominant_class,Training,Validation,Test
+BorderPixels,0,0,0
+PolygonRidge,315,68,67
+AeolianCover,3036,651,651
+MottledGround,1210,259,259
+Road,0,0,0
+ErodedRidgesAndTumuli,743,159,160
+Tumulus,0,0,0
+Objects,0,0,0
+PatternedGround,38,8,8
+DrainageChannelRidge,38,8,8
+MudCrack,76,16,16
+SaltPan,491,105,106

@@ -1,0 +1,2 @@
+best_epoch,best_val_mean_iou,val_loss_at_best_epoch,val_macro_f1_at_best_epoch,val_pixel_accuracy_at_best_epoch,training_seconds
+50,0.8219214677810669,0.08703271059240426,0.8974944353103638,0.9214850664138794,2095.2520706653595

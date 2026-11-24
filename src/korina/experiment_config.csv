@@ -1,0 +1,2 @@
+model,loss_function,optimizer,batch_size,learning_rate,augmentation,epochs_requested,early_stopping_patience,image_size,num_classes,classes,seed,reconstruction_weight,pretrained_resnet
+deeplabv3plus,focal_dice,adamw,32,0.0001,True,50,5,224,12,"BorderPixels, PolygonRidge, AeolianCover, MottledGround, Road, ErodedRidgesAndTumuli, Tumulus, Objects, PatternedGround, DrainageChannelRidge, MudCrack, SaltPan",42,0.1,True
