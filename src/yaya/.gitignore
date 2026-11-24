@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pth
+*.pt
+*.ipynb
+results/
+
+# Local experiments (keep on computer)
+model.py
+train.py
+model_local.py
+train_local.py
+train_local_v2.py
+data_analysis.py
+restore_segformer_versions.py
