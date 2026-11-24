@@ -1,0 +1,12 @@
+{
+  "GlobalAccuracy": 0.748718146774953,
+  "MeanAccuracy": 0.7063945078178278,
+  "MeanIoU": 0.5051346870132469,
+  "WeightedIoU": 0.6126047002458741,
+  "MeanIoU_excl_BorderPixels": 0.5510560221962694,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_aug_seed0",
+  "split": "test",
+  "n_images": 1062,
+  "best_epoch": 17
+}

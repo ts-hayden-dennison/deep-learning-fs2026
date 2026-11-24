@@ -1,0 +1,14 @@
+{
+  "GlobalAccuracy": 0.7725172928016546,
+  "MeanAccuracy": 0.674142275236291,
+  "MeanIoU": 0.5280229108349327,
+  "WeightedIoU": 0.638264025590176,
+  "MeanIoU_excl_BorderPixels": 0.5760249936381083,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_unet_scse_seed0",
+  "split": "test",
+  "tta": false,
+  "n_images": 1062,
+  "best_epoch": 13,
+  "split_csv": "split_grouped.csv"
+}

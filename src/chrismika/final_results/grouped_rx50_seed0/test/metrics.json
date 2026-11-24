@@ -1,0 +1,16 @@
+{
+  "GlobalAccuracy": 0.7623253342209059,
+  "MeanAccuracy": 0.6793454259194304,
+  "MeanIoU": 0.5090768917931082,
+  "WeightedIoU": 0.6253235922676674,
+  "MeanIoU_excl_BorderPixels": 0.5553566092288456,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_rx50_seed0",
+  "split": "test",
+  "tta": false,
+  "native": false,
+  "input_size": 224,
+  "n_images": 1062,
+  "best_epoch": 16,
+  "split_csv": "split_grouped.csv"
+}

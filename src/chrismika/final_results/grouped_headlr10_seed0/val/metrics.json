@@ -1,0 +1,14 @@
+{
+  "GlobalAccuracy": 0.7991476969053865,
+  "MeanAccuracy": 0.5908645036052397,
+  "MeanIoU": 0.4587786057503656,
+  "WeightedIoU": 0.6739866416269512,
+  "MeanIoU_excl_BorderPixels": 0.5004857517276715,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_headlr10_seed0",
+  "split": "val",
+  "tta": false,
+  "n_images": 1062,
+  "best_epoch": 11,
+  "split_csv": "split_grouped.csv"
+}

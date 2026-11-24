@@ -1,0 +1,12 @@
+{
+  "GlobalAccuracy": 0.918916205915629,
+  "MeanAccuracy": 0.9606388904582602,
+  "MeanIoU": 0.7471812071313293,
+  "WeightedIoU": 0.8538412664163397,
+  "MeanIoU_excl_BorderPixels": 0.8023503411337921,
+  "classes_present_in_split": 12,
+  "run_name": "baseline_seed0",
+  "split": "test",
+  "n_images": 1062,
+  "best_epoch": 22
+}

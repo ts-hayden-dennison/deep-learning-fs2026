@@ -1,0 +1,14 @@
+{
+  "GlobalAccuracy": 0.7930962109420039,
+  "MeanAccuracy": 0.5965349776455294,
+  "MeanIoU": 0.4582699713091071,
+  "WeightedIoU": 0.6663475205506009,
+  "MeanIoU_excl_BorderPixels": 0.4999308777917532,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_wd1e-4_seed0",
+  "split": "val",
+  "tta": false,
+  "n_images": 1062,
+  "best_epoch": 11,
+  "split_csv": "split_grouped.csv"
+}

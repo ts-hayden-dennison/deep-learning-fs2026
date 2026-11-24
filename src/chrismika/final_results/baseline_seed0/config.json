@@ -1,0 +1,31 @@
+{
+  "data_root": "C:\\Users\\Carter\\Desktop\\Mars_rover\\data\\data",
+  "split_csv": "C:\\Users\\Carter\\Desktop\\Mars_rover\\deep-learning-fs2026\\src\\chrismika\\split_seed42.csv",
+  "run_name": "baseline_seed0",
+  "epochs": 50,
+  "batch_size": 16,
+  "lr": 0.0001,
+  "head_lr_factor": 100,
+  "lr_drop_period": 10,
+  "lr_drop_factor": 0.1,
+  "patience": 3,
+  "seed": 0,
+  "num_workers": 0,
+  "max_batches": 0,
+  "class_weights": [
+    173.67101056013828,
+    0.8367129499537885,
+    0.4182304415948493,
+    0.48958511799992244,
+    1.178648031042672,
+    0.868379467064689,
+    3.970976188326267,
+    18.212144563772892,
+    1.9678515090544608,
+    1.575672459368929,
+    0.6039805297454264,
+    0.3397749033420193
+  ],
+  "torch": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 4090"
+}

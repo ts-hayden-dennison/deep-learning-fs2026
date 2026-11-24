@@ -1,0 +1,14 @@
+{
+  "GlobalAccuracy": 0.7917852698989201,
+  "MeanAccuracy": 0.5925254911827383,
+  "MeanIoU": 0.47308980663574224,
+  "WeightedIoU": 0.6610828678422838,
+  "MeanIoU_excl_BorderPixels": 0.5160979708753551,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_cedice_seed0",
+  "split": "val",
+  "tta": false,
+  "n_images": 1062,
+  "best_epoch": 8,
+  "split_csv": "split_grouped.csv"
+}

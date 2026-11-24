@@ -1,0 +1,14 @@
+{
+  "GlobalAccuracy": 0.8031595075353588,
+  "MeanAccuracy": 0.6080742060344929,
+  "MeanIoU": 0.47466723356042406,
+  "WeightedIoU": 0.6801125718456716,
+  "MeanIoU_excl_BorderPixels": 0.5178188002477353,
+  "classes_present_in_split": 12,
+  "run_name": "grouped_miou_p10_seed0",
+  "split": "val",
+  "tta": false,
+  "n_images": 1062,
+  "best_epoch": 11,
+  "split_csv": "split_grouped.csv"
+}
