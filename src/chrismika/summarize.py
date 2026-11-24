@@ -23,8 +23,10 @@ for run in sorted((PROJECT / "results").iterdir()):
            "augment": cfg.get("augment", False), "head_lr_x": cfg.get("head_lr_factor", 100),
            "wd": cfg.get("weight_decay", 0.0), "monitor": cfg.get("monitor", "val_loss"),
            "patience": cfg.get("patience"), "seed": cfg.get("seed"),
+           "encoder": cfg.get("encoder", "resnet50"), "size": cfg.get("size", 224),
+           "train_frac": cfg.get("train_fraction", 1.0),
            "epochs_run": len(h), "max_val_mIoU": round(h["val_miou"].max(), 4)}
-    for name in ["val", "val_tta", "test", "test_tta"]:
+    for name in ["val", "val_tta", "test", "test_tta", "val_native", "test_native"]:
         m = run / name / "metrics.json"
         if m.exists():
             d = json.loads(m.read_text())

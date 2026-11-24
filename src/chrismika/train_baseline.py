@@ -9,13 +9,16 @@ class weights, validation patience 3, keep the best-validation-loss network, no 
 Differences: class weights from the TRAIN split (original: test); validation once per epoch.
 
 Experiment switches (defaults = original):
-  --monitor val_miou          select/stop on validation mIoU instead of validation loss
-  --augment                   random zoom-crop, flip/rot90, brightness/contrast jitter (train only)
-  --class-weights sqrt|none   soften or remove the median-frequency class weights
-  --loss ce_dice              weighted cross-entropy + Dice loss
-  --arch unet --attention scse   U-Net decoder with scSE attention
-  --head-lr-factor 10         final-layer LR multiplier (original 100)
-  --weight-decay 1e-4         AdamW with weight decay (0 = Adam, original)
+  --monitor val_miou            select/stop on validation mIoU instead of validation loss
+  --augment                     random zoom-crop, flip/rot90, brightness/contrast jitter (train only)
+  --class-weights sqrt|none     soften or remove the median-frequency class weights
+  --loss ce_dice                weighted cross-entropy + Dice loss
+  --arch unet --attention scse  U-Net decoder with scSE attention
+  --encoder resnet101|resnext50_32x4d   other ImageNet-pretrained encoders
+  --size 288                    input resolution (default 224)
+  --head-lr-factor 10           final-layer LR multiplier (original 100)
+  --weight-decay 1e-4           AdamW with weight decay (0 = Adam, original)
+  --train-fraction 0.5          train on a random subset of training TILES (needs a grouped split)
 """
 import argparse
 import json
@@ -24,6 +27,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import segmentation_models_pytorch as smp
 import torch
 import torch.nn as nn
@@ -56,6 +60,10 @@ def parse_args():
     p.add_argument("--loss", choices=["ce", "ce_dice"], default="ce")
     p.add_argument("--arch", choices=["deeplabv3plus", "unet"], default="deeplabv3plus")
     p.add_argument("--attention", choices=["none", "scse"], default="none")
+    p.add_argument("--encoder", default="resnet50")
+    p.add_argument("--size", type=int, default=224)
+    p.add_argument("--train-fraction", type=float, default=1.0)
+    p.add_argument("--fraction-seed", type=int, default=0)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--max-batches", type=int, default=0, help="batches per epoch for smoke tests; 0 = all")
@@ -70,7 +78,8 @@ def set_seed(seed):
 
 
 def median_freq_weights(ds):
-    """MATLAB: imFreq = PixelCount ./ ImagePixelCount; w = median(imFreq) ./ imFreq (native 267x267 masks)."""
+    """MATLAB: imFreq = PixelCount ./ ImagePixelCount; w = median(imFreq) ./ imFreq (native 267x267 masks).
+    Classes absent from the training subset get weight 1 (only happens with --train-fraction < 1)."""
     pix = np.zeros(NUM_CLASSES, np.int64)
     img_pix = np.zeros(NUM_CLASSES, np.int64)
     for i in ds.ids:
@@ -79,8 +88,11 @@ def median_freq_weights(ds):
         c = np.bincount(m.ravel(), minlength=NUM_CLASSES)[:NUM_CLASSES]
         pix += c
         img_pix[c > 0] += m.size
-    imfreq = pix / img_pix
-    return np.median(imfreq) / imfreq
+    with np.errstate(invalid="ignore", divide="ignore"):
+        imfreq = pix / img_pix
+        w = np.nanmedian(imfreq) / imfreq
+    w[~np.isfinite(w)] = 1.0
+    return w
 
 
 @torch.no_grad()
@@ -114,15 +126,27 @@ def main():
     run_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-    train_ds = PajonalesDataset(a.data_root, a.split_csv, "train", augment=a.augment)
-    val_ds = PajonalesDataset(a.data_root, a.split_csv, "val")
+    train_ds = PajonalesDataset(a.data_root, a.split_csv, "train", size=a.size, augment=a.augment)
+    val_ds = PajonalesDataset(a.data_root, a.split_csv, "val", size=a.size)
+
+    n_tiles = None
+    if a.train_fraction < 1.0:   # subsample whole tiles (groups), never individual augmented copies
+        df = pd.read_csv(a.split_csv)
+        tr = df[df["split"] == "train"]
+        groups = np.sort(tr["group"].unique())
+        rng = np.random.default_rng(a.fraction_seed)
+        keep = rng.choice(groups, size=max(1, round(len(groups) * a.train_fraction)), replace=False)
+        train_ds.ids = sorted(tr.loc[tr["group"].isin(keep), "id"].tolist())
+        n_tiles = len(keep)
+
     g = torch.Generator()
     g.manual_seed(a.seed)
     train_dl = DataLoader(train_ds, batch_size=a.batch_size, shuffle=True, generator=g,
                           num_workers=a.num_workers, pin_memory=True)
     val_dl = DataLoader(val_ds, batch_size=a.batch_size, shuffle=False,
                         num_workers=a.num_workers, pin_memory=True)
-    print(f"Train {len(train_ds)} | Val {len(val_ds)} | arch={a.arch} attention={a.attention} | "
+    print(f"Train {len(train_ds)} ({'all' if n_tiles is None else n_tiles} groups, fraction {a.train_fraction:g}) | "
+          f"Val {len(val_ds)} | arch={a.arch} encoder={a.encoder} attention={a.attention} size={a.size} | "
           f"loss={a.loss} | class_weights={a.class_weights} | augment={a.augment} | "
           f"head_lr_x{a.head_lr_factor:g} | wd={a.weight_decay:g} | monitor={a.monitor} p{a.patience} | seed={a.seed}")
 
@@ -141,15 +165,17 @@ def main():
     else:
         criterion = ce
 
-    net = build_model(arch=a.arch, attention=None if a.attention == "none" else a.attention).to(device)
-    groups = param_groups(net, a.lr, a.head_lr_factor)
+    net = build_model(arch=a.arch, encoder=a.encoder,
+                      attention=None if a.attention == "none" else a.attention).to(device)
+    groups_ = param_groups(net, a.lr, a.head_lr_factor)
     if a.weight_decay > 0:
-        opt = torch.optim.AdamW(groups, weight_decay=a.weight_decay)
+        opt = torch.optim.AdamW(groups_, weight_decay=a.weight_decay)
     else:
-        opt = torch.optim.Adam(groups)
+        opt = torch.optim.Adam(groups_)
     sched = torch.optim.lr_scheduler.StepLR(opt, step_size=a.lr_drop_period, gamma=a.lr_drop_factor)
 
-    config = vars(a) | {"class_weight_values": w.tolist(), "torch": torch.__version__,
+    config = vars(a) | {"class_weight_values": w.tolist(), "n_train_images": len(train_ds),
+                        "n_train_groups": n_tiles, "torch": torch.__version__,
                         "gpu": torch.cuda.get_device_name(0)}
     (run_dir / "config.json").write_text(json.dumps(config, indent=2))
     log = run_dir / "history.csv"

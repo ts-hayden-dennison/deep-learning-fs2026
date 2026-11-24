@@ -5,7 +5,8 @@ Original (NNtrainingScripts.m):
 - layers(2:16) frozen  -> conv1, bn_conv1 and the first residual block (res2a)
 - new Scorer / upsampling layers with LearnRateFactor 100
 Differences: final upsampling is bilinear (smp) instead of a learnable transposed conv.
-Experiment option: arch="unet" (U-Net decoder, optional scSE attention), same frozen encoder layers.
+Experiment options: arch="unet" (U-Net decoder, optional scSE attention); other ResNet-family
+encoders (resnet101, resnext50_32x4d) with the same frozen layers.
 """
 import segmentation_models_pytorch as smp
 
@@ -20,7 +21,8 @@ def build_model(arch="deeplabv3plus", encoder="resnet50", attention=None, freeze
                          decoder_attention_type=attention)
     else:
         raise ValueError(f"Unknown arch {arch}")
-    if freeze_like_matlab and encoder.startswith("resnet"):
+
+    if freeze_like_matlab and hasattr(model.encoder, "layer1"):   # ResNet-family encoders
         enc = model.encoder
         for module in (enc.conv1, enc.bn1, enc.layer1[0]):
             for p in module.parameters():
