@@ -1,2 +1,0 @@
-model,loss,optimizer,config,batch_size,learning_rate,augmentation,best_epoch,best_val_mean_iou,val_macro_f1,val_pixel_accuracy,training_seconds,run_directory,best_checkpoint
-deeplabv3plus,focal_dice,adamw,bs32_lr3e-4_aug,32,0.0003,True,47,0.8424204587936401,0.911690890789032,0.9293233752250671,2099.2949430942535,outputs/experiments/deeplabv3plus/focal_dice/adamw/bs32_lr3e-4_aug,outputs/experiments/deeplabv3plus/focal_dice/adamw/bs32_lr3e-4_aug/best_checkpoint.pt
