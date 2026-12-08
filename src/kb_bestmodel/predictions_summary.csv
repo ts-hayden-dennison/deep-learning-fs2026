@@ -1,0 +1,13 @@
+class_id,class_name,total_predicted_pixels,percentage_of_pixels,images_containing_class,percentage_of_images
+0,BorderPixels,0,0.0,0,0.0
+1,PolygonRidge,1646631,13.0818,214,84.25
+2,AeolianCover,278556,2.213,103,40.55
+3,MottledGround,76,0.0006,4,1.57
+4,Road,0,0.0,0,0.0
+5,ErodedRidgesAndTumuli,84,0.0007,2,0.79
+6,Tumulus,106041,0.8425,135,53.15
+7,Objects,633997,5.0368,204,80.31
+8,PatternedGround,9914384,78.7658,254,100.0
+9,DrainageChannelRidge,138,0.0011,3,1.18
+10,MudCrack,757,0.006,9,3.54
+11,SaltPan,6512,0.0517,46,18.11
