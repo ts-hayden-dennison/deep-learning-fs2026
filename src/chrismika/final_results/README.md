@@ -12,7 +12,8 @@ DeepLabV3+ / ResNet-50 (ImageNet-pretrained), original settings, trained on the 
 - Settings: `best_model/config.json` · Training log: `best_model/history.csv`
 - Scores: `best_model/val/`, `val_tta/`, `test/`, `test_tta/` (`metrics.json`, `per_class.csv`)
 - Plots: `best_model/test/` (predictions, confusion matrix, training curves)
-- **Weights (`best.pt`, 107 MB)** are too large for Git: see the GitHub Release (link to be added).
+- **Weights (107 MB):** download `deeplabv3plus_resnet50_seed0_best.pt` from the release
+  https://github.com/ts-hayden-dennison/deep-learning-fs2026/releases/tag/chrismika-final-model-v1
 
 ## Other files
 - `summary.csv`: every run in one table.
