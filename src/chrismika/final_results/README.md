@@ -1,43 +1,29 @@
-# Results of all experiments (chrismika)
+# Results (chrismika) — start here
 
-Numbers only (settings, training logs, scores). Trained weights are NOT stored in Git (~100 MB each).
-Full explanation: ../REPRODUCTION_NOTES.md. Overview of every run in one table: `summary.csv`.
+## ⭐ Best model: `best_model/`
+DeepLabV3+ / ResNet-50 (ImageNet-pretrained), original settings, trained on the leakage-free split
+`../split_grouped.csv`, model selected on validation mIoU (patience 10), training seed 0, best epoch 11.
 
-## ⭐ Final model (use this)
-**3-seed ensemble + test-time augmentation, leakage-free split (`split_grouped.csv`)**
-- Result: `ensembles/ens3_p10/test_tta/metrics.json` -> **test mIoU 0.565** (0.616 excl. BorderPixels)
-- Made of three models: `grouped_miou_p10_seed0`, `grouped_miou_p10_seed1`, `grouped_miou_p10_seed2`
-  (DeepLabV3+ / ResNet-50, original settings, model chosen on validation mIoU with patience 10)
-- Plots (predictions, confusion matrix, training curves): `grouped_miou_p10_seed0/test/` and `test_tta/`
-
-## Reference runs
-| Folder | What it is | Test mIoU |
+| | mIoU | Pixel accuracy |
 |---|---|---|
-| `baseline_seed0` | Faithful reproduction, ORIGINAL random split (leaky, inflated) | 0.747 |
-| `baseline_grouped_seed0` | Same model, leakage-free split, original stopping rule | 0.427 |
-| `grouped_miou_p10_seed0/1/2` | Reference model (3 seeds): selection on val mIoU, patience 10 | 0.537 ± 0.003 |
+| Validation | 0.475 (0.499 with TTA) | 80.3% (81.9% with TTA) |
+| Test | 0.540 (**0.561** with TTA) | 76.6% (78.1% with TTA) |
 
-## Experiments (one change vs reference, seed 0): none beat seed noise
-| Folder | Change |
-|---|---|
-| `grouped_aug_seed0` | A: zoom-crop augmentation (worse) |
-| `grouped_sqrtw_seed0` | B: sqrt class weights |
-| `grouped_cedice_seed0` | C: cross-entropy + Dice loss |
-| `grouped_unet_scse_seed0` | D: U-Net + scSE attention |
-| `grouped_headlr10_seed0` | E: head learning rate x10 |
-| `grouped_wd1e-4_seed0` | F: weight decay 1e-4 |
-| `grouped_size288_seed0` | G: input 288 px (scored at native 267: see `*_native`) |
-| `grouped_r101_seed0` | H: ResNet-101 encoder |
-| `grouped_rx50_seed0` | I: ResNeXt-50 encoder |
+- Settings: `best_model/config.json` · Training log: `best_model/history.csv`
+- Scores: `best_model/val/`, `val_tta/`, `test/`, `test_tta/` (`metrics.json`, `per_class.csv`)
+- Plots: `best_model/test/` (predictions, confusion matrix, training curves)
+- **Weights (`best.pt`, 107 MB)** are too large for Git: see the GitHub Release (link to be added).
 
-## Learning curve
-`grouped_frac25_seed0`, `grouped_frac50_seed0`, `grouped_frac75_seed0`: trained on 25/50/75% of training tiles.
+## Other files
+- `summary.csv`: every run in one table.
+- `all_experiments/`: all other runs, kept as evidence for the report:
+  - `baseline_seed0`: faithful reproduction on the original random split (test mIoU 0.747, inflated by leakage)
+  - `baseline_grouped_seed0`: same model on the leakage-free split, original stopping rule (0.427)
+  - `grouped_miou_p10_seed1`, `_seed2`: repeats of the best setup (3-seed test mIoU 0.537 ± 0.003)
+  - `ensembles/ens3_p10`: 3-seed ensemble (+TTA: test mIoU 0.565)
+  - `grouped_aug/sqrtw/cedice/unet_scse/headlr10/wd1e-4/size288/r101/rx50_seed0`: 9 experiments, none beat seed noise
+  - `grouped_frac25/50/75_seed0`: learning curve
+  - `class_pixel_counts*.csv`, `split_class_distribution.csv`: class balance of the data and splits
 
-## Inside each run folder
-- `config.json`: every setting used (to reproduce the run)
-- `history.csv`: loss and validation mIoU per epoch
-- `val/`, `test/`: `metrics.json` (overall scores), `per_class.csv`, `confusion_matrix_counts.csv`
-- `*_tta/`: same with test-time augmentation; `*_native/`: scored at the original 267x267 resolution
-
-## Data-analysis files
-`class_pixel_counts*.csv`, `split_class_distribution.csv`: class balance of the dataset and splits.
+Inside each run folder: `config.json` (settings), `history.csv` (per-epoch log), and `val/` / `test/`
+(`metrics.json`: `MeanIoU` = mIoU, `GlobalAccuracy` = pixel accuracy).
