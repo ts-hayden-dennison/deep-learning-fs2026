@@ -1,0 +1,30 @@
+
+
+* msl-images class distribution
+
+| class id | class                  | train | val | test | notes |
+|        0 | "apxs"                 |    30 |  16 |   34 |       |
+|        1 | "apxs cal target"      |     6 |   4 |   14 |       |
+|        2 | "chemcam cal target"   |    15 |   0 |   21 |       |
+|        3 | "chemin inlet open"    |    47 |  45 |   84 |       |
+|        4 | "drill"                |    19 |  20 |   20 |       |
+|        5 | "drill holes"          |    36 | 470 |    0 |       |
+|        6 | "drt front"            |     4 |   2 |   60 |       |
+|        7 | "drt side"             |     8 |   4 |  150 |       |
+|        8 | "ground"               |  2343 |  87 |  254 |       |
+|        9 | "horizon"              |   224 |  75 |   72 |       |
+|       10 | "inlet"                |   165 |  96 |   16 |       |
+|       11 | "mahli"                |    14 |   0 |   12 |       |
+|       12 | "mahli cal target"     |    32 |  28 |   57 |       |
+|       13 | "mastcam"              |    36 |   0 |   32 |       |
+|       14 | "mastcam cal target"   |   101 |   4 |   48 |       |
+|       15 | "observation tray"     |    85 |  14 |   12 |       |
+|       16 | "portion box"          |    18 |  20 |   48 |       |
+|       17 | "portion tube"         |    73 |  55 |    9 |       |
+|       18 | "portion tube opening" |     8 |  12 |    2 |       |
+|       19 | "rems uv sensor"       |    12 |  20 |   36 |       |
+|       20 | "rover rear deck"      |    57 |   0 |   14 |       |
+|       21 | "scoop"                |   166 |  24 |   10 |       |
+|       22 | "sun"                  |     0 |   0 |    0 |       |
+|       23 | "turret"               |   178 |  15 |    0 |       |
+|       24 | "wheel"                |    69 | 629 |  300 |       |

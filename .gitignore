@@ -5,3 +5,4 @@ __pycache__/
 /trained_models/
 /best_model/
 /optuna_studies/
+/data/

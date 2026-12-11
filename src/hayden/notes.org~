@@ -1,0 +1,31 @@
+
+
+* msl-images class distribution
+
+| class                  | train | val | test |
+|------------------------+-------+-----+------|
+| "apxs"                 |    30 |  16 |   34 |
+| "apxs cal target"      |     6 |   4 |   14 |
+| "chemcam cal target"   |    15 |   0 |   21 |
+| "chemin inlet open"    |    47 |  45 |   84 |
+| "drill"                |    19 |  20 |   20 |
+| "drill holes"          |    36 | 470 |    0 |
+| "drt front"            |     4 |   2 |   60 |
+| "drt side"             |     8 |   4 |  150 |
+| "ground"               |  2343 |  87 |  254 |
+| "horizon"              |   224 |  75 |   72 |
+| "inlet"                |   165 |  96 |   16 |
+| "mahli"                |    14 |   0 |   12 |
+| "mahli cal target"     |    32 |  28 |   57 |
+| "mastcam"              |    36 |   0 |   32 |
+| "mastcam cal target"   |   101 |   4 |   48 |
+| "observation tray"     |    85 |  14 |   12 |
+| "portion box"          |    18 |  20 |   48 |
+| "portion tube"         |    73 |  55 |    9 |
+| "portion tube opening" |     8 |  12 |    2 |
+| "rems uv sensor"       |    12 |  20 |   36 |
+| "rover rear deck"      |    57 |   0 |   14 |
+| "scoop"                |   166 |  24 |   10 |
+| "sun"                  |     0 |   0 |    0 |
+| "turret"               |   178 |  15 |    0 |
+| "wheel"                |    69 | 629 |  300 |
